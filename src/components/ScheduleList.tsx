@@ -25,7 +25,11 @@ function groupByDay(events: Event[]) {
 export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, onSave }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const conflictType = new Map<string, Conflict["type"]>();
-  for (const c of conflicts) for (const id of c.eventIds) if (!conflictType.has(id)) conflictType.set(id, c.type);
+  const rank: Record<Conflict["type"], number> = { overlap: 0, buffer: 1, potential: 2 };
+  for (const c of conflicts) for (const id of c.eventIds) {
+    const prev = conflictType.get(id);
+    if (!prev || rank[c.type] < rank[prev]) conflictType.set(id, c.type); // show the most severe
+  }
 
   const active = events.filter(isActive);
   const inactive = events.filter((e) => !isActive(e));
