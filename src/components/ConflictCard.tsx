@@ -62,6 +62,7 @@ export function ConflictCard(p: Props) {
         ))}
       </div>
       {reason && <p className="hint">권장 이유: {reason}. 권장과 다르게 선택해도 돼요.</p>}
+      {actionable && !keep && <p className="next-step">👉 남길 일정을 골라 주세요. 다른 일정을 옮길 시간을 추천해 드려요.</p>}
 
       {actionable && keep && other && (
         <SuggestionPanel target={other} suggestions={p.suggestions.filter((s) => s.conflictId === c.id && s.eventId === other.id)}

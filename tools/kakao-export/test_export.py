@@ -71,6 +71,16 @@ class WaitStableTest(unittest.TestCase):
         self.assertFalse(export.wait_stable(p, timeout=0.5, interval=0.1, stable_for=0.2))
 
 
+class DialogOwnerTest(unittest.TestCase):
+    def test_owner_must_be_the_chat_window(self):
+        import sys
+        from unittest import mock
+        gui = mock.Mock(GetWindow=lambda hwnd, flag: {1: 100, 2: 200}[hwnd])
+        with mock.patch.dict(sys.modules, {"win32gui": gui, "win32con": mock.Mock(GW_OWNER=4)}):
+            self.assertTrue(export.dialog_owned_by(1, 100))
+            self.assertFalse(export.dialog_owned_by(2, 100))
+
+
 class MainTest(unittest.TestCase):
     def test_config_error_exit_code_4(self):
         self.assertEqual(export.main(["--config", str(Path(tempfile.mkdtemp()) / "nope.json")]), 4)
