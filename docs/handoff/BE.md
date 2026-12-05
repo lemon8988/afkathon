@@ -19,7 +19,7 @@
 
 ## 남은 문제
 - 실제 LLM 이 fixture 에서 3개 일정/충돌 1을 내는지 미확인. 심사 3단계가 이것에 달려 있다.
-- Gmail/Slack 자동 조회 미구현: text 없이 호출하면 502 SOURCE_UNAVAILABLE.
+- Gmail/Slack 실제 연동 없음: text 없이 호출하면 가상 테스트 계정 메시지(공통 fixture)를 돌려준다. conversationId 가 `gmail-test`/`slack-test`.
 - LLM 전송 전 민감정보 마스킹 없음 (quote 부분 문자열 검증과 충돌). FE 의 전송 전 동의/미리보기에 의존.
 
 ## 가정
