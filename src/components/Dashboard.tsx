@@ -108,12 +108,25 @@ export function Dashboard() {
     return false;
   }
 
-  function loadExample() {
-    setTexts({ ...fixtureTexts });
+  // Example: KakaoTalk TXT goes into the text box; Gmail/Slack are loaded the way a real sync would,
+  // from the server's virtual test account (import without text), so the demo exercises the sync path.
+  async function loadExample() {
+    setTexts({ ...EMPTY_TEXTS, kakao: fixtureTexts.kakao });
     setSynced({});
     setExampleMode(true);
     setError(null);
     setNotice(null);
+    setBusy(true);
+    try {
+      const [gmail, slack] = await Promise.all((["gmail", "slack"] as const).map(async (source) =>
+        (await api.importSource({ source })).messages));
+      setSynced({ gmail, slack });
+    } catch (e) {
+      const msg = e instanceof ApiError ? e.message : "테스트 데이터를 불러오지 못했어요.";
+      setError({ message: msg, retry: loadExample });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function editText(source: Source, text: string) {
@@ -199,8 +212,8 @@ export function Dashboard() {
   );
 
   return (
-    <div className="page">
-      <header className="topbar">
+    <div className="shell">
+      <header className="sidebar">
         <div className="brand">
           <span className="logo" aria-hidden>◷</span>
           <span>SyncDay</span>
@@ -208,14 +221,17 @@ export function Dashboard() {
         </div>
         <nav className="tabs" aria-label="화면">
           <button type="button" className="tab" aria-current={view === "input" ? "page" : undefined} onClick={() => setView("input")}>
+            <span className="tab-icon" aria-hidden>✎</span>
             메시지 입력
           </button>
           <button type="button" className="tab" aria-current={view === "schedule" ? "page" : undefined} onClick={() => setView("schedule")}>
+            <span className="tab-icon" aria-hidden>▦</span>
             일정 확인
             {actionable > 0 && <span className="tab-badge" aria-label={`해결할 충돌 ${actionable}건`}>{actionable}</span>}
           </button>
         </nav>
       </header>
+      <main className="page">
 
       {error && (
         <div className="banner banner-error" role="alert">
@@ -298,6 +314,7 @@ export function Dashboard() {
           </div>
         </>
       )}
+      </main>
     </div>
   );
 }
