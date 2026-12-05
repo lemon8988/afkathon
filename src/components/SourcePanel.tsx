@@ -35,7 +35,7 @@ export function SourcePanel(p: Props) {
   return (
     <section className="card" aria-labelledby="source-title">
       <div className="card-head">
-        <h2 id="source-title">① 메시지 입력</h2>
+        <h2 id="source-title">메시지 입력</h2>
         <button type="button" className="btn btn-secondary" onClick={p.onExample} disabled={p.busy}>
           예시 데이터로 체험하기
         </button>
@@ -91,6 +91,9 @@ export function SourcePanel(p: Props) {
         disabled={p.busy || !hasInput || (needsConsent && !p.consent)}>
         {p.busy ? "분석 중…" : "통합 일정 분석하기"}
       </button>
+      {!p.busy && (!hasInput || (needsConsent && !p.consent)) && (
+        <p className="hint center">{!hasInput ? "메시지를 하나 이상 넣거나 예시 데이터로 시작해 보세요." : "위의 전송 동의에 체크하면 분석할 수 있어요."}</p>
+      )}
     </section>
   );
 }
