@@ -74,8 +74,9 @@ export function SourcePanel(p: Props) {
           <details>
             <summary>전송 미리보기</summary>
             <ul>
-              {SOURCES.filter((s) => p.texts[s].trim()).map((s) => (
-                <li key={s}>{SOURCE_LABEL[s]}: {p.texts[s].trim().length}자</li>
+              {SOURCES.filter((s) => p.texts[s].trim() || p.synced[s]?.length).map((s) => (
+                <li key={s}>{SOURCE_LABEL[s]}: {p.texts[s].trim()
+                  ? `${p.texts[s].trim().length}자` : `동기화 메시지 ${p.synced[s]!.length}개`}</li>
               ))}
             </ul>
           </details>

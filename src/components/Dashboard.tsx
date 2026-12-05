@@ -55,8 +55,8 @@ export function Dashboard() {
       if (!staleState) setBusy(false); // stay busy until the recovery recompute below finishes
     }
     if (staleState && result) {
-      await recompute(result.events, currentSettings());
-      setNotice("일정이 바뀌어 추천이 만료됐어요. 최신 상태로 다시 계산했어요.");
+      await recompute(result.events, currentSettings(),
+        () => setNotice("일정이 바뀌어 추천이 만료됐어요. 최신 상태로 다시 계산했어요."));
     }
   }
 
@@ -67,7 +67,10 @@ export function Dashboard() {
     setSettings(fixtureSettings);
     setResult(null);
     setEdited(new Set());
+    setKeep({});
+    setConfirmExclude(null);
     setError(null);
+    setNotice(null);
     setInputOpen(true);
   }
 
@@ -76,6 +79,7 @@ export function Dashboard() {
     setSynced((s) => ({ ...s, [source]: undefined }));
     setExampleMode(false);
     setConsent(false);
+    setError(null); // a retry would resend the old input
   }
 
   async function sync(source: Source) {
@@ -86,6 +90,7 @@ export function Dashboard() {
       setSynced((s) => ({ ...s, [source]: messages }));
       setTexts((t) => ({ ...t, [source]: "" }));
       setExampleMode(false);
+      setConsent(false); // new data needs a new consent
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : "불러오지 못했어요.";
       setError({ message: `${msg} 대신 내용을 직접 붙여넣어 주세요.`, retry: () => sync(source) });

@@ -30,8 +30,8 @@ export function EventDetail({ event, defaultBuffer, busy, onSave, onCancel }: Pr
       <div className="detail-section">
         <h4>원문 근거</h4>
         <ul className="evidence">
-          {event.evidence.map((ev) => (
-            <li key={ev.messageId}>
+          {event.evidence.map((ev, i) => (
+            <li key={`${ev.messageId}-${i}`}>
               <span className={`badge badge-${ev.source}`}>{SOURCE_LABEL[ev.source]}</span>
               <q>{ev.quote}</q>
             </li>
