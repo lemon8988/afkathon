@@ -52,7 +52,7 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
     const s = minutesOf(e.start!);
     const sameDay = e.end && ymd(e.end) === ymd(e.start);
     const end = !e.end ? s + 60 : sameDay ? minutesOf(e.end) : 24 * 60; // cross-midnight: clip at day end
-    return { id: e.id, s, e: Math.max(end, s + 30) };
+    return { id: e.id, s, e: Math.min(24 * 60, Math.max(end, s + 30)) };
   };
   const weekEvents = shown.filter((e) => e.start && days.includes(ymd(e.start)!));
   const spans = weekEvents.map(span);

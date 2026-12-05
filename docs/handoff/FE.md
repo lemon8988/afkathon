@@ -38,6 +38,12 @@
 - `next dev`가 `AGENTS.md`에 자동 추가하는 Next.js 안내 블록은 `fe/agy-fixes`에 커밋했다 (트리 정리 목적).
 - tsconfig에 `"types": ["node"]`를 넣으면 새 clone에서도 typecheck가 바로 통과한다 (설정 파일이라 합의 필요).
 
+## BE 요청 (agy 점검 16:56, BE 소유 파일이라 FE는 수정하지 않음)
+- [major] `src/lib/ai/extract.ts`/`merge.ts`: LLM이 `end <= start`를 주면 이후 recompute/apply/resolve가 400. `end = null`로 정규화해 needs_review 처리 요청
+- [major] `src/lib/connectors/parse.ts:48`: `Z`(UTC) 헤더를 시각 변환 없이 `+09:00`으로 바꿔 9시간 오차
+- [major] `src/lib/scheduler/merge.ts:45,72`: 시간순 재정렬 뒤 `m.ref`가 아직 처리 안 된 언급을 가리키면 변경/취소 누락
+- [minor] `parse.ts:23-25,49`: `25:99` 같은 시각을 그대로 ISO로 만들어 analyze 전체가 400. 무효하면 `null`로
+
 ## 보류 (API 키/인증 필요)
 - Gmail/Slack 동기화 실제 조회, LLM 분석 실제 호출, Vercel 배포
 - kakao-export 실제 방 실행: `config.json`에 방 이름을 넣은 뒤 `--dry-run` → 1회 실행. `Ctrl+S` 저장 창 동작은 미확인

@@ -20,7 +20,9 @@ function loadSaved(): { result: Result; settings: Settings; edited: string[] } |
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? "null");
     const r = s?.result;
-    if (!r || ![r.events, r.conflicts, r.suggestions, r.warnings].every(Array.isArray) || !s.settings) return null;
+    const st = s?.settings;
+    if (!r || ![r.events, r.conflicts, r.suggestions, r.warnings].every(Array.isArray)) return null;
+    if (typeof st?.now !== "string" || typeof st.bufferMinutes !== "number" || !Array.isArray(st.sourcePriority)) return null;
     return { result: r, settings: s.settings, edited: Array.isArray(s.edited) ? s.edited : [] };
   } catch {
     return null;
@@ -57,11 +59,14 @@ export function Dashboard() {
   }, []);
   useEffect(() => {
     if (!saved) return;
-    if (result && settings) localStorage.setItem(STORE, JSON.stringify({ result, settings, edited: [...edited] }));
+    // Storage can be blocked or full (private mode, quota): keep working from memory.
+    try {
+      if (result && settings) localStorage.setItem(STORE, JSON.stringify({ result, settings, edited: [...edited] }));
+    } catch { /* ignore */ }
   }, [saved, result, settings, edited]);
 
   function clearSaved() {
-    localStorage.removeItem(STORE);
+    try { localStorage.removeItem(STORE); } catch { /* ignore */ }
     setResult(null);
     setEdited(new Set());
     setKeep({});
