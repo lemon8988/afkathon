@@ -1,0 +1,42 @@
+# FE 인수인계
+
+브랜치 `fe/frontend`, PR #1 (main 대상, 병합 안 함).
+
+## 변경 파일
+- `src/lib/client/{apiClient,mock}.ts`, `apiClient.test.ts`
+- `src/components/*` (Dashboard, SourcePanel, ScheduleList, EventDetail, SettingsPanel, ConflictCard, SuggestionPanel, format)
+- `src/app/{page,layout}.tsx`, `src/app/globals.css`
+- `e2e/robot.e2e.ts`, `playwright.config.ts`, devDependency `@playwright/test`
+- `tools/kakao-export/*` (Python, 로컬 도구)
+- `.gitignore`: Playwright 결과, kakao-export 설정/출력 추가
+
+## 실행 명령과 결과 (15:47 기준)
+| 명령 | 결과 |
+|---|---|
+| `npm test` | 8 passed |
+| `npm run typecheck` | 통과 (새 clone은 `npm run build` 먼저: `next-env.d.ts` 생성) |
+| `npm run build` | 통과 |
+| `npx playwright test` | 7 passed (로컬, `/api/*`는 fixture로 응답) |
+| `python -m unittest discover -s tools/kakao-export` | 9 passed |
+
+## 실행 방법
+- 개발(mock): `NEXT_PUBLIC_USE_MOCK=1 npm run dev`. production 빌드에서는 mock이 켜지지 않는다.
+- 실제 서버 E2E: `E2E_BASE_URL=<배포 URL> npx playwright test` (route mock 없이 실제 API 호출)
+
+## 가정
+- 버튼 문구는 로봇 단계와 정확히 일치: `예시 데이터로 체험하기`, `통합 일정 분석하기`, `${title} 유지`, 후보 `적용`
+- 예시 모드는 `fixtureSettings.now`, 직접 입력 분석은 현재 KST 시각을 `settings.now`로 보낸다.
+- 409 STALE_* 이면 기존 결과를 유지하고 recompute 후 안내한다.
+- 사용자 동의 체크는 직접 입력한 경우에만 요구한다 (예시 데이터는 가상 데이터).
+
+## 남은 문제 / BE 요청
+- `/api/import|analyze|recompute|apply|resolve` 라우트가 아직 없어 mock 없이 실행하면 분석 시 오류 배너가 뜬다.
+- `next dev`가 `AGENTS.md`에 Next.js 안내 블록을 자동으로 추가한다. FE는 커밋하지 않았다. BE에서 커밋 여부를 정해 달라.
+- tsconfig에 `"types": ["node"]`를 넣으면 새 clone에서도 typecheck가 바로 통과한다 (설정 파일이라 합의 필요).
+
+## 보류 (API 키/인증 필요)
+- Gmail/Slack 동기화 실제 조회, LLM 분석 실제 호출, Vercel 배포
+- kakao-export 실제 방 실행: `config.json`에 방 이름을 넣은 뒤 `--dry-run` → 1회 실행. `Ctrl+S` 저장 창 동작은 미확인
+
+## 계약 변경 요청
+- 없음
