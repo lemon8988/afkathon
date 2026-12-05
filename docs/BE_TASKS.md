@@ -9,7 +9,7 @@ verify 가 통과시킨 항목만 [x] 로 바꾼다. [~] 는 구현했지만 미
 - [x] B5 /api/recompute, /api/apply, /api/resolve + 입력 검증, 오류 계약
 
 ## BE-1 수집/추출
-- [x] A1 카카오 PC TXT 파서, Gmail/Slack 텍스트 변환 (자동 조회는 미연결 → 502 SOURCE_UNAVAILABLE)
+- [x] A1 카카오 PC TXT 파서, Gmail/Slack 텍스트 변환. text 없는 Gmail/Slack import 는 가상 테스트 계정 데이터 반환 (conversationId=<source>-test)
 - [x] A2 /api/import
 - [x] A3 LLM 구조화 추출 + quote 부분 문자열 확인 + 25초 제한(504). 실제 LLM 으로 fixture 확인 완료
 - [x] A4 /api/analyze: 추출 → mergeEvents → 충돌/추천 (가짜 추출기로 T01 확인)
@@ -22,4 +22,4 @@ verify 가 통과시킨 항목만 [x] 로 바꾼다. [~] 는 구현했지만 미
 ## 다음 (사람 확인 후)
 - [x] D1 실제 키로 npm run test:llm 통과, 실제 API 로 심사 3단계 E2E 통과 (6.8초)
 - [ ] D2 FE 와 첫 연결, 배포 URL 에서 3단계 확인
-- [ ] D3 Gmail/Slack 자동 조회 (승인된 테스트 계정이 있을 때만)
+- [ ] D3 실제 Gmail/Slack 자동 조회 (승인된 테스트 계정이 있을 때만). 지금은 가상 테스트 데이터
