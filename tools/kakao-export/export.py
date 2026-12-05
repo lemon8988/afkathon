@@ -187,10 +187,17 @@ def _export(chat, target: Path, timeout: float) -> None:
     chat.type_keys("^s", set_foreground=False)
     dialog = Desktop(backend="win32").window(class_name="#32770", process=chat.process_id(), active_only=True)
     dialog.wait("visible", timeout=timeout)
-    if dialog.wrapper_object().parent() not in (None, chat) and dialog.wrapper_object().owner() != chat:
+    if not dialog_owned_by(dialog.wrapper_object().handle, chat.handle):
         raise RuntimeError("save dialog does not belong to the chat window")
     dialog.child_window(class_name="Edit", found_index=0).set_edit_text(str(target))
     dialog.child_window(title_re=r"^(저장|&Save|Save).*", class_name="Button").click()
+
+
+def dialog_owned_by(dialog_hwnd: int, chat_hwnd: int) -> bool:
+    """A top-level save dialog has no parent, so check its Win32 owner window instead."""
+    import win32con
+    import win32gui
+    return win32gui.GetWindow(dialog_hwnd, win32con.GW_OWNER) == chat_hwnd
 
 
 def export_room(main, room: str, cfg: Config, dry_run: bool) -> str:
