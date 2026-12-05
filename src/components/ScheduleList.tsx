@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Conflict, Event } from "@/lib/contract/types";
 import { EventDetail } from "./EventDetail";
 import { addDays, layoutDay, minutesOf, weekStart } from "./calendar";
@@ -22,12 +22,30 @@ type Category = Event["category"] | "all";
 const CATEGORIES: Category[] = ["all", "work", "personal", "unknown"];
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 const PX = 0.8; // pixels per minute: 48px per hour
+const PX_NARROW = 1.1; // phones: taller hours so titles can wrap
+const NARROW = "(max-width: 600px)";
+
+/** true on phone-width screens. Starts false so server and client render the same HTML. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const update = () => setNarrow(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
 
 export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, today, onSave }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const [shift, setShift] = useState(0);
   const [category, setCategory] = useState<Category>("all");
+  const [allDays, setAllDays] = useState(false);
+  const narrow = useNarrow();
+  const px = narrow ? PX_NARROW : PX;
 
   const conflictType = new Map<string, Conflict["type"]>();
   const rank: Record<Conflict["type"], number> = { overlap: 0, buffer: 1, potential: 2 };
@@ -56,6 +74,10 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
   };
   const weekEvents = shown.filter((e) => e.start && days.includes(ymd(e.start)!));
   const spans = weekEvents.map(span);
+  // Phones: show only days with events so each column is wide enough to read; the time axis already gives the time.
+  const busyDays = days.filter((d) => weekEvents.some((e) => ymd(e.start) === d));
+  const compact = narrow && !allDays && busyDays.length > 0;
+  const visible = compact ? busyDays : days;
   const lo = Math.min(9, ...spans.map((x) => Math.floor(x.s / 60)));
   const hi = Math.max(18, ...spans.map((x) => Math.ceil(x.e / 60)));
   const hours = Array.from({ length: hi - lo }, (_, i) => lo + i);
@@ -113,6 +135,11 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
           <span className="week-label">{dateLabel(days[0])} – {dateLabel(days[6])}</span>
           <button type="button" className="btn btn-ghost" onClick={() => setShift(shift + 1)} aria-label="다음 주">▶</button>
           {shift !== 0 && <button type="button" className="btn btn-ghost" onClick={() => setShift(0)}>처음으로</button>}
+          {narrow && busyDays.length > 0 && busyDays.length < 7 && (
+            <button type="button" className="btn btn-ghost" aria-pressed={allDays} onClick={() => setAllDays(!allDays)}>
+              {allDays ? "일정 있는 날만" : "빈 날짜도 보기"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -126,15 +153,15 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
       </div>
 
       <div className="cal-scroll">
-        <div className="cal" style={{ "--hours": hours.length } as React.CSSProperties}>
+        <div className="cal" style={{ "--hours": hours.length, "--days": visible.length, "--hour": `${60 * px}px` } as React.CSSProperties}>
           <div className="cal-corner" />
-          {days.map((d, i) => {
+          {visible.map((d) => {
             const n = weekEvents.filter((e) => ymd(e.start) === d).length;
             return (
               <button key={d} type="button" className={`cal-day-head ${d === today ? "is-today" : ""} ${d === selDay ? "is-sel" : ""}`}
                 aria-pressed={d === selDay} onClick={() => { setSelDay(d === selDay ? null : d); setOpenId(null); }}
                 aria-label={`${dateLabel(d)} 일정 ${n}개 보기`}>
-                <span className="cal-wd">{WEEKDAYS[i]}</span>
+                <span className="cal-wd">{WEEKDAYS[days.indexOf(d)]}</span>
                 <span className="cal-date">{Number(d.slice(8))}</span>
                 {n > 0 && <span className="cal-count">{n}</span>}
               </button>
@@ -142,9 +169,9 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
           })}
 
           <div className="cal-hours">
-            {hours.map((h) => <span key={h} style={{ top: (h - lo) * 60 * PX }}>{String(h).padStart(2, "0")}:00</span>)}
+            {hours.map((h) => <span key={h} style={{ top: (h - lo) * 60 * px }}>{String(h).padStart(2, "0")}:00</span>)}
           </div>
-          {days.map((d) => {
+          {visible.map((d) => {
             const list = weekEvents.filter((e) => ymd(e.start) === d);
             const lanes = layoutDay(list.map(span));
             return (
@@ -154,9 +181,12 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
                   const { lane, cols } = lanes.get(e.id)!;
                   return (
                     <li key={e.id} className={`cal-event ${cls(e)} ${openId === e.id ? "is-open" : ""}`}
-                      style={{ top: (sp.s - lo * 60) * PX, height: (sp.e - sp.s) * PX - 2,
-                        // overlaps cascade like a paper calendar: later lanes shift right and sit on top
-                        left: `${cols > 1 ? (lane * 45) / (cols - 1) : 0}%`, right: 0, zIndex: lane + 1 }}>
+                      style={{ top: (sp.s - lo * 60) * px, height: (sp.e - sp.s) * px - 2,
+                        // desktop: overlaps cascade like a paper calendar. phones: side by side so every title stays readable
+                        ...(narrow
+                          ? { left: `${(lane * 100) / cols}%`, right: `${100 - ((lane + 1) * 100) / cols}%` }
+                          : { left: `${cols > 1 ? (lane * 45) / (cols - 1) : 0}%`, right: 0 }),
+                        zIndex: lane + 1 }}>
                       <button type="button" onClick={() => select(e)} aria-label={`${e.title} ${timeRange(e)} 자세히`}>
                         <span className="cal-time">{timeRange(e)}</span>
                         <span className="cal-title">{e.title}</span>

@@ -173,7 +173,7 @@ textarea:focus, input:focus { border-color: var(--primary); background: #fff; }
 .cat-filter button { display: inline-flex; align-items: center; gap: 6px; }
 
 .cal-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-.cal { --hour: 48px; display: grid; grid-template-columns: 52px repeat(7, minmax(80px, 1fr)); grid-template-rows: auto calc(var(--hours) * var(--hour)); min-width: 620px; }
+.cal { --hour: 48px; display: grid; grid-template-columns: 52px repeat(var(--days, 7), minmax(80px, 1fr)); grid-template-rows: auto calc(var(--hours) * var(--hour)); min-width: calc(52px + var(--days, 7) * 81px); }
 .cal-corner { border-bottom: 1px solid var(--border); }
 .cal-day-head { display: grid; justify-items: center; gap: 0; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); background: var(--surface); cursor: pointer; position: relative; }
 .cal-day-head:hover { background: #f8f9fc; }
@@ -205,3 +205,14 @@ textarea:focus, input:focus { border-color: var(--primary); background: #fff; }
 .day-panel { margin-top: 16px; }
 .day-panel h3 { font-size: 14px; color: var(--text); margin-bottom: 8px; }
 .hint.center { text-align: center; }
+
+/* phones: the time axis already shows times, so blocks show the full title instead */
+@media (max-width: 600px) {
+  .cal { grid-template-columns: 40px repeat(var(--days, 7), minmax(96px, 1fr)); min-width: calc(40px + var(--days, 7) * 96px); }
+  .cal-hours span { right: 4px; font-size: 10px; }
+  .cal-time { display: none; }
+  .cal-event { padding: 1px; }
+  .cal-event button { padding: 4px 5px; font-size: 13px; line-height: 1.25; }
+  .cal-title { word-break: keep-all; } /* break Korean titles at spaces; long words still wrap via overflow-wrap */
+  .cal-event .chips .chip { font-size: 10px; padding: 0 4px; }
+}
