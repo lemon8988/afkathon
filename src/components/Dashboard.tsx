@@ -108,12 +108,25 @@ export function Dashboard() {
     return false;
   }
 
-  function loadExample() {
-    setTexts({ ...fixtureTexts });
+  // Example: KakaoTalk TXT goes into the text box; Gmail/Slack are loaded the way a real sync would,
+  // from the server's virtual test account (import without text), so the demo exercises the sync path.
+  async function loadExample() {
+    setTexts({ ...EMPTY_TEXTS, kakao: fixtureTexts.kakao });
     setSynced({});
     setExampleMode(true);
     setError(null);
     setNotice(null);
+    setBusy(true);
+    try {
+      const [gmail, slack] = await Promise.all((["gmail", "slack"] as const).map(async (source) =>
+        (await api.importSource({ source })).messages));
+      setSynced({ gmail, slack });
+    } catch (e) {
+      const msg = e instanceof ApiError ? e.message : "테스트 데이터를 불러오지 못했어요.";
+      setError({ message: msg, retry: loadExample });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function editText(source: Source, text: string) {
