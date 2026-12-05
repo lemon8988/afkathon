@@ -34,10 +34,11 @@ export function Dashboard() {
 
   // Every result-changing call goes through here: one in flight, stale responses dropped,
   // previous input and result kept on failure.
-  async function run(task: () => Promise<Result>, retry: () => void): Promise<void> {
+  async function run(task: () => Promise<Result>, retry: () => void, onOk?: () => void): Promise<void> {
     setBusy(true);
     setError(null);
     setNotice(null);
+    let staleState = false;
     try {
       const r = await latest(task);
       if (r.stale || !r.value) return;
@@ -45,16 +46,17 @@ export function Dashboard() {
       setKeep({});
       setConfirmExclude(null);
       setInputOpen(false);
+      onOk?.();
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError("NETWORK", "알 수 없는 오류가 발생했어요.", null);
-      if ((err.code === "STALE_SUGGESTION" || err.code === "STALE_CONFLICT") && result) {
-        setNotice("일정이 바뀌어 추천이 만료됐어요. 최신 상태로 다시 계산할게요.");
-        setBusy(false);
-        return recompute(result.events, currentSettings());
-      }
-      setError({ message: err.message, retry });
+      if ((err.code === "STALE_SUGGESTION" || err.code === "STALE_CONFLICT") && result) staleState = true;
+      else setError({ message: err.message, retry });
     } finally {
-      setBusy(false);
+      if (!staleState) setBusy(false); // stay busy until the recovery recompute below finishes
+    }
+    if (staleState && result) {
+      await recompute(result.events, currentSettings());
+      setNotice("일정이 바뀌어 추천이 만료됐어요. 최신 상태로 다시 계산했어요.");
     }
   }
 
@@ -64,6 +66,7 @@ export function Dashboard() {
     setExampleMode(true);
     setSettings(fixtureSettings);
     setResult(null);
+    setEdited(new Set());
     setError(null);
     setInputOpen(true);
   }
@@ -92,7 +95,9 @@ export function Dashboard() {
   }
 
   function analyze() {
-    const s = currentSettings();
+    // Example mode keeps the fixture clock; real input always analyzes against the current time.
+    const base = settings ?? { ...DEFAULT_SETTINGS, now: nowKst() };
+    const s: Settings = exampleMode ? base : { ...base, now: nowKst() };
     run(async () => {
       const lists = await Promise.all(SOURCES.map(async (source) => {
         const text = texts[source].trim();
@@ -100,22 +105,23 @@ export function Dashboard() {
         return synced[source] ?? [];
       }));
       return api.analyze({ messages: lists.flat(), settings: s });
-    }, analyze);
+    }, analyze, () => { setSettings(s); setEdited(new Set()); });
   }
 
-  function recompute(events: Event[], s: Settings): Promise<void> {
-    return run(() => api.recompute({ events, settings: s }), () => recompute(events, s));
+  function recompute(events: Event[], s: Settings, onOk?: () => void): Promise<void> {
+    return run(() => api.recompute({ events, settings: s }), () => recompute(events, s, onOk), onOk);
   }
 
   function saveEvent(next: Event) {
     if (!result) return;
-    setEdited((prev) => new Set(prev).add(next.id));
-    recompute(result.events.map((e) => (e.id === next.id ? next : e)), currentSettings());
+    recompute(result.events.map((e) => (e.id === next.id ? next : e)), currentSettings(),
+      () => setEdited((prev) => new Set(prev).add(next.id)));
   }
 
   function applySettings(next: Settings) {
-    setSettings(next);
-    if (result) recompute(result.events, next);
+    // Commit settings only once the server result for them exists, so requests and the visible result stay in sync.
+    if (result) recompute(result.events, next, () => setSettings(next));
+    else setSettings(next);
   }
 
   function apply(s: Suggestion) {
@@ -169,7 +175,7 @@ export function Dashboard() {
         </div>
       )}
 
-      <div className="layout">
+      <div className={`layout ${result ? "has-result" : ""}`}>
         <div className="col-main">
           {inputOpen || !result ? (
             <SourcePanel texts={texts} synced={synced} exampleMode={exampleMode} consent={consent} busy={busy}
@@ -200,7 +206,7 @@ export function Dashboard() {
               ))}
             </section>
           )}
-          <SettingsPanel key={JSON.stringify(currentSettings())} settings={currentSettings()} busy={busy} onApply={applySettings} />
+          <SettingsPanel key={`${currentSettings().bufferMinutes}:${currentSettings().sourcePriority.join()}`} settings={currentSettings()} busy={busy} onApply={applySettings} />
         </aside>
       </div>
     </div>

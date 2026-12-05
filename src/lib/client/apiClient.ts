@@ -18,25 +18,30 @@ const TIMEOUT_MS = 35_000; // contract: analysis target 30s, plus network margin
 async function post<T>(path: string, body: unknown): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timeoutError = () => new ApiError("TIMEOUT", "처리 시간이 초과됐어요. 다시 시도해 주세요.", null);
   let res: Response;
+  let data: unknown;
+  // The timer covers the body read too, so a stalled body still ends in TIMEOUT.
   try {
-    res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-  } catch (e) {
-    if (ctrl.signal.aborted) throw new ApiError("TIMEOUT", "처리 시간이 초과됐어요. 다시 시도해 주세요.", null);
-    throw new ApiError("NETWORK", "서버에 연결하지 못했어요. 네트워크를 확인해 주세요.", null);
+    try {
+      res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+    } catch {
+      if (ctrl.signal.aborted) throw timeoutError();
+      throw new ApiError("NETWORK", "서버에 연결하지 못했어요. 네트워크를 확인해 주세요.", null);
+    }
+    try {
+      data = await res.json();
+    } catch {
+      if (ctrl.signal.aborted) throw timeoutError();
+      throw new ApiError("BAD_RESPONSE", "서버 응답을 읽지 못했어요.", res.status);
+    }
   } finally {
     clearTimeout(timer);
-  }
-  let data: unknown;
-  try {
-    data = await res.json();
-  } catch {
-    throw new ApiError("BAD_RESPONSE", "서버 응답을 읽지 못했어요.", res.status);
   }
   if (!res.ok) {
     const err = (data as Partial<ErrorResponse>)?.error;
@@ -70,7 +75,12 @@ export function takeLatest() {
   let seq = 0;
   return async function run<T>(fn: () => Promise<T>): Promise<{ stale: boolean; value?: T }> {
     const mine = ++seq;
-    const value = await fn();
-    return mine === seq ? { stale: false, value } : { stale: true };
+    try {
+      const value = await fn();
+      return mine === seq ? { stale: false, value } : { stale: true };
+    } catch (e) {
+      if (mine !== seq) return { stale: true }; // a superseded call's failure is not shown either
+      throw e;
+    }
   };
 }

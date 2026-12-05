@@ -31,7 +31,8 @@ export function ConflictCard(p: Props) {
   const other = keep ? pair.find((e) => e.id !== keep.id) ?? null : null;
   const recommended = pair.find((e) => e.id === c.recommendedKeepId);
   const reason = recommended
-    ? recommended.flexibility === "fixed" ? "고정 일정이라 유지를 권장해요" : "소스 우선순위가 더 높아요"
+    ? recommended.flexibility === "fixed" && !pair.every((e) => e.flexibility === "fixed")
+      ? "고정 일정이라 유지를 권장해요" : "소스 우선순위가 더 높아요"
     : null;
 
   return (
@@ -69,10 +70,10 @@ export function ConflictCard(p: Props) {
 
       {actionable && other && (
         p.confirmingExclude ? (
-          <div className="confirm" role="alertdialog" aria-label="제외 확인">
-            <p><strong>{other.title}</strong>을(를) 내 일정표에서만 제외합니다. 실제 일정이 취소되거나 상대에게 알림이 가지 않아요.</p>
+          <div className="confirm" role="alertdialog" aria-label="제외 확인" aria-describedby={`confirm-${c.id}`}>
+            <p id={`confirm-${c.id}`}><strong>{other.title}</strong>을(를) 내 일정표에서만 제외합니다. 실제 일정이 취소되거나 상대에게 알림이 가지 않아요.</p>
             <div className="actions">
-              <button type="button" className="btn btn-secondary" onClick={p.onCancelExclude}>취소</button>
+              <button type="button" className="btn btn-secondary" onClick={p.onCancelExclude} autoFocus>취소</button>
               <button type="button" className="btn btn-danger" disabled={p.busy} onClick={p.onConfirmExclude}>제외</button>
             </div>
           </div>

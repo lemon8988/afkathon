@@ -63,7 +63,7 @@ export function SourcePanel(p: Props) {
             {p.synced[s]?.length ? (
               <p className="hint">테스트 계정에서 메시지 {p.synced[s]!.length}개를 불러왔어요. 직접 입력하면 입력한 내용을 씁니다.</p>
             ) : null}
-            <textarea id={`src-${s}`} rows={4} value={p.texts[s]} placeholder={PLACEHOLDER[s]}
+            <textarea id={`src-${s}`} rows={4} value={p.texts[s]} placeholder={PLACEHOLDER[s]} readOnly={p.busy}
               onChange={(e) => p.onText(s, e.target.value)} />
           </div>
         ))}
