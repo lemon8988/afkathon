@@ -8,3 +8,12 @@ CLAUDE.local.md
 .claude/autopilot.json
 references/
 screenshots/
+
+# Playwright output
+test-results/
+playwright-report/
+
+# kakao-export local config and exported chats
+tools/kakao-export/config.json
+tools/kakao-export/out/
+__pycache__/
