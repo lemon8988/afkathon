@@ -28,10 +28,14 @@
 - 예시 모드는 `fixtureSettings.now`, 직접 입력 분석은 현재 KST 시각을 `settings.now`로 보낸다.
 - 409 STALE_* 이면 기존 결과를 유지하고 recompute 후 안내한다.
 - 사용자 동의 체크는 직접 입력한 경우에만 요구한다 (예시 데이터는 가상 데이터).
+- 화면을 `메시지 입력` / `일정 확인` 탭으로 나눴다. 분석 성공 시 일정 확인으로 이동한다.
+- 마지막 Result·Settings는 브라우저 localStorage(`syncday:last`)에 저장해 입력 없이도 캘린더를 연다. "저장된 결과 지우기"로 삭제. 서버 저장은 없다.
+- 일정 확인은 주간 캘린더. 날짜/일정 클릭 시 그날 목록과 수정 폼. 카테고리 필터는 계약의 `Event.category`(work/personal/unknown)를 쓴다.
+- 일정 수정 폼에서 `category`도 바꿀 수 있다 (recompute로 전달, 판정은 BE).
 
 ## 남은 문제 / BE 요청
 - `/api/import|analyze|recompute|apply|resolve` 라우트가 아직 없어 mock 없이 실행하면 분석 시 오류 배너가 뜬다.
-- `next dev`가 `AGENTS.md`에 Next.js 안내 블록을 자동으로 추가한다. FE는 커밋하지 않았다. BE에서 커밋 여부를 정해 달라.
+- `next dev`가 `AGENTS.md`에 자동 추가하는 Next.js 안내 블록은 `fe/agy-fixes`에 커밋했다 (트리 정리 목적).
 - tsconfig에 `"types": ["node"]`를 넣으면 새 clone에서도 typecheck가 바로 통과한다 (설정 파일이라 합의 필요).
 
 ## 보류 (API 키/인증 필요)

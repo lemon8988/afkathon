@@ -25,6 +25,10 @@ export const FLEX_LABEL: Record<Event["flexibility"], string> = {
   fixed: "고정", flexible: "변경 가능", unknown: "미정",
 };
 
+export const CATEGORY_LABEL: Record<Event["category"], string> = {
+  work: "업무", personal: "개인", unknown: "미분류",
+};
+
 export const CONFLICT_LABEL: Record<Conflict["type"], string> = {
   overlap: "시간 겹침", buffer: "여유 부족", potential: "잠재 충돌",
 };
