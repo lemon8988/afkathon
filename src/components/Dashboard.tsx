@@ -212,8 +212,8 @@ export function Dashboard() {
   );
 
   return (
-    <div className="page">
-      <header className="topbar">
+    <div className="shell">
+      <header className="sidebar">
         <div className="brand">
           <span className="logo" aria-hidden>◷</span>
           <span>SyncDay</span>
@@ -221,14 +221,17 @@ export function Dashboard() {
         </div>
         <nav className="tabs" aria-label="화면">
           <button type="button" className="tab" aria-current={view === "input" ? "page" : undefined} onClick={() => setView("input")}>
+            <span className="tab-icon" aria-hidden>✎</span>
             메시지 입력
           </button>
           <button type="button" className="tab" aria-current={view === "schedule" ? "page" : undefined} onClick={() => setView("schedule")}>
+            <span className="tab-icon" aria-hidden>▦</span>
             일정 확인
             {actionable > 0 && <span className="tab-badge" aria-label={`해결할 충돌 ${actionable}건`}>{actionable}</span>}
           </button>
         </nav>
       </header>
+      <main className="page">
 
       {error && (
         <div className="banner banner-error" role="alert">
@@ -311,6 +314,7 @@ export function Dashboard() {
           </div>
         </>
       )}
+      </main>
     </div>
   );
 }

@@ -21,7 +21,7 @@ interface Props {
 type Category = Event["category"] | "all";
 const CATEGORIES: Category[] = ["all", "work", "personal", "unknown"];
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
-const PX = 0.8; // pixels per minute: 48px per hour
+const PX = 1; // pixels per minute: 60px per hour, room for time + title
 const PX_NARROW = 1.1; // phones: taller hours so titles can wrap
 const NARROW = "(max-width: 600px)";
 
@@ -180,13 +180,10 @@ export function ScheduleList({ events, conflicts, edited, defaultBuffer, busy, t
                   const sp = span(e);
                   const { lane, cols } = lanes.get(e.id)!;
                   return (
-                    <li key={e.id} className={`cal-event ${cls(e)} ${openId === e.id ? "is-open" : ""}`}
+                    <li key={e.id} className={`cal-event ${cls(e)} ${openId === e.id ? "is-open" : ""} ${cols > 1 ? "is-split" : ""}`}
                       style={{ top: (sp.s - lo * 60) * px, height: (sp.e - sp.s) * px - 2,
-                        // desktop: overlaps cascade like a paper calendar. phones: side by side so every title stays readable
-                        ...(narrow
-                          ? { left: `${(lane * 100) / cols}%`, right: `${100 - ((lane + 1) * 100) / cols}%` }
-                          : { left: `${cols > 1 ? (lane * 45) / (cols - 1) : 0}%`, right: 0 }),
-                        zIndex: lane + 1 }}>
+                        // overlaps sit side by side so no block hides another's title
+                        left: `${(lane * 100) / cols}%`, right: `${100 - ((lane + 1) * 100) / cols}%` }}>
                       <button type="button" onClick={() => select(e)} aria-label={`${e.title} ${timeRange(e)} 자세히`}>
                         <span className="cal-time">{timeRange(e)}</span>
                         <span className="cal-title">{e.title}</span>
