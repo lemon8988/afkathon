@@ -54,13 +54,15 @@ export const claudeExtract: Extractor = async (messages, signal) => {
   const response = await client.messages.parse(
     {
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: 8000,
       output_config: { effort: "low", format: zodOutputFormat(OutputSchema) },
       system: SYSTEM,
       messages: [{ role: "user", content: `<messages>\n${JSON.stringify(payload)}\n</messages>` }],
     },
     { signal, timeout: ANALYZE_TIMEOUT_MS, maxRetries: 0 },
   );
+  const u = response.usage;
+  console.info(`[analyze] usage in=${u.input_tokens} out=${u.output_tokens} cache_read=${u.cache_read_input_tokens ?? 0} stop=${response.stop_reason}`);
   if (response.stop_reason === "refusal" || !response.parsed_output) {
     throw new ApiError(502, "ANALYSIS_FAILED", "일정을 분석하지 못했습니다. 다시 시도해 주세요.");
   }
