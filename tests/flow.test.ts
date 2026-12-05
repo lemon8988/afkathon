@@ -91,8 +91,15 @@ describe("import API", () => {
   it("kakao text 없음 → 400", async () => {
     expect((await call({ source: "kakao" })).status).toBe(400);
   });
-  it("gmail text 없음 → 502 SOURCE_UNAVAILABLE (자동 조회 미연결을 명확히 표시)", async () => {
-    expect(await call({ source: "gmail" })).toMatchObject({ status: 502, json: { error: { code: "SOURCE_UNAVAILABLE" } } });
+  it.each(["gmail", "slack"] as const)("%s text 없음 → 가상 테스트 계정 데이터 (conversationId 로 구분)", async (source) => {
+    const r = await call({ source });
+    expect(r.status).toBe(200);
+    expect(r.json.messages).toEqual(importSource(source, fixtureTexts[source]).messages.map((m) => ({ ...m, conversationId: `${source}-test` })));
+  });
+  it("동기화 데이터로도 분석 결과가 같다 (예시 흐름)", async () => {
+    const synced = [...importSource("kakao", fixtureTexts.kakao).messages, ...importSource("gmail").messages, ...importSource("slack").messages];
+    const r = await analyze(synced, settings, fake);
+    expect([r.events.length, r.conflicts.length, r.suggestions[0].newStart]).toEqual([3, 1, T(8, "20:15")]);
   });
   it("알 수 없는 source → 400", async () => {
     expect((await call({ source: "line", text: "x" })).status).toBe(400);
